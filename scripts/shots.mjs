@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await page.goto('http://localhost:3000/en', { waitUntil: 'networkidle' });
+await page.screenshot({ path: '/tmp/shot-home.png', fullPage: true });
+await page.goto('http://localhost:3000/en/catalog', { waitUntil: 'networkidle' });
+await page.screenshot({ path: '/tmp/shot-catalog.png', fullPage: true });
+await page.goto('http://localhost:3000/en/product/stainless-sheet-304-1-5mm', { waitUntil: 'networkidle' });
+await page.screenshot({ path: '/tmp/shot-pdp.png', fullPage: true });
+await page.goto('http://localhost:3000/fa', { waitUntil: 'networkidle' });
+await page.screenshot({ path: '/tmp/shot-fa.png' });
+await b.close();
+console.log('done');

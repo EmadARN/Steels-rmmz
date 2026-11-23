@@ -1,0 +1,21 @@
+import type { Dict } from "./en";
+export const zhCN: Dict = {
+  site: { skip: "跳至内容", menu: "菜单", close: "关闭", theme_toggle: "切换明暗主题" },
+  nav: { home: "首页", catalog: "产品目录", about: "关于我们", contact: "联系我们", cart: "购物车", account: "账户", signin: "登录", admin: "管理后台", search_placeholder: "搜索产品、牌号、标准、SKU…" },
+  hero: { kicker: "工业钢材供应", title: "精准供应不锈钢。", subtitle: "技术目录、参考报价与销售审核的报价单——银行转账，财务核验到账。", cta_primary: "浏览产品目录", cta_secondary: "申请报价" },
+  fam: { title: "产品系列", subtitle: "参数化目录——可按牌号、标准与尺寸筛选。演示目录：库存以下单为准。" },
+  steps: { title: "采购流程", s1_t: "1. 提交询价", s1_d: "将商品及数量、技术备注加入购物车。", s2_t: "2. 销售审核", s2_d: "销售团队确认库存并出具报价/形式发票。", s3_t: "3. 您确认", s3_d: "核对条款、有效期与价格后接受报价。", s4_t: "4. 银行转账", s4_d: "按形式发票转账；财务核验到账后才开始备货。" },
+  why: { title: "为什么选择我们", w1_t: "技术优先的目录", w1_d: "牌号、标准与尺寸均为结构化数据，而非宣传文案。", w2_t: "仅财务核验后处理", w2_d: "只有财务确认到账后，订单才会进入处理流程。", w3_t: "诚实的库存", w3_d: "库存与证书逐单确认，绝不假设。" },
+  cta: { title: "需要正式报价单？", subtitle: "由销售团队出具带有效期、条款与交付说明的形式发票。", button: "开始询价" },
+  faq: { title: "常见问题" },
+  prod: { featured: "精选产品", view_all: "查看全部产品", add: "加入购物车", quote: "加入并申请报价", quote_only: "价格面议", from: "参考价起", demo: "演示", in_stock: "现货", sku: "SKU", specs: "技术参数", desc: "产品说明", apps: "应用领域", cert: "可提供材质证书", sheet: "单位", qty: "数量", related: "相关产品" },
+  cat: { title: "产品目录", search: "搜索", filters: "筛选", reset: "清除筛选", sort: "排序", sort_relevance: "相关度", sort_price_asc: "价格从低到高", sort_price_desc: "价格从高到低", sort_name: "名称（A–Z）", all: "全部", empty: "没有符合条件的产品。", empty_hint: "请减少筛选条件，或搜索 304、316L、A312 等牌号/标准。", results: "个产品", page: "第", of: "页，共", applied: "已应用筛选" },
+  cart: { title: "您的询价单", empty: "购物车是空的。", browse: "浏览产品目录", qty: "数量", remove: "删除", total: "预估合计", indicative_note: "价格仅为参考；最终价格以形式发票为准。", form_title: "提交询价（RFQ）", name: "姓名", email: "邮箱", phone: "电话", company: "公司（可选）", note: "技术备注（可选）", submit: "提交询价", submitting: "提交中…", form_error: "出现错误，请检查输入后重试。", success_t: "询价已收到", success_d: "销售团队审核后将出具报价单。请保存您的询价编号：" },
+  auth: { signin: "登录", signup: "注册", name: "姓名", email: "邮箱", password: "密码", do_signin: "登录", do_signup: "创建账户", no_account: "还没有账户？去注册", have_account: "已有账户？去登录", error: "凭据无效或账户不可用。", locked: "多次登录失败，账户已临时锁定。请15分钟后再试。", signout: "退出登录" },
+  acct: { title: "我的账户", orders: "我的订单", rfqs: "我的询价", none: "暂无记录。", status: "状态", number: "编号", total: "金额", date: "日期", accept: "接受报价", upload_proof: "上传付款凭证", proof_sent: "凭证已收到——等待财务核验。" },
+  admin: { title: "管理后台", overview: "总览", products: "产品", orders: "订单", quotes: "报价单", payments: "付款", users: "用户", settings: "设置", seo: "SEO", signout: "退出登录", verify: "确认到账", under_verification: "开始核验", reject: "驳回", issue: "出具报价", under_review: "标记为审核中", create_product: "新建产品", save: "保存", unlock: "解锁账户", publish: "发布", unpublish: "下架", awaiting_review: "待审核", to_verify: "待核验付款", open_rfqs: "未处理询价", revenue: "已核验收入", products_count: "产品数", users_count: "用户数", recent: "最近动态", verified_sum: "已核验（30天）", amount: "实收金额", note: "财务备注", bank: "银行账户信息", company_name: "公司名称", saved: "已保存。", forbidden: "您没有访问此页面的权限。" },
+  status: { rfq: { draft: "草稿", submitted: "已提交", under_review: "审核中", issued: "已出具", accepted: "已接受", rejected: "已驳回", expired: "已过期", cancelled: "已取消" },
+            order: { draft: "草稿", submitted: "已提交", awaiting_review: "待审核", awaiting_payment: "待付款", confirmed: "已确认", processing: "备货中", ready_for_shipment: "待发货", shipped: "已发货", delivered: "已送达", cancelled: "已取消" },
+            payment: { not_requested: "未发起", awaiting_transfer: "待转账", proof_submitted: "已上传凭证", under_verification: "核验中", partially_paid: "部分付款", verified: "已核验", rejected: "已驳回", refunded: "已退款" } },
+  common: { loading: "加载中…", error_title: "出错了", error_body: "页面加载失败，请重试。", retry: "重试", notfound_title: "页面不存在", notfound_body: "您访问的页面不存在或已移动。", back_home: "返回首页", footer_rights: "版权所有。", footer_contact: "联系方式", demo_note: "演示目录——所有产品在核实前仅为示例。" },
+};

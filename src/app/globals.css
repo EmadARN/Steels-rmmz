@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@font-face { font-family: "Inter"; src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; font-style: normal; }
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/vazirmatn-arabic-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; font-style: normal; }
+
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --elevated: #ffffff; --border: #dde2e8;
+  --text: #141a22; --muted: #55606e;
+  --brand: #0f4c81; --brand-hover: #0d406d; --brand-active: #0a3458; --brand-fg: #ffffff; --brand-subtle: #e9eff6;
+  --ring: #0f4c81; --success: #0e7a4d; --warning: #b45309; --error: #b4232a; --info: #0369a1;
+}
+.dark {
+  --bg: #0c1117; --surface: #121a23; --elevated: #182230; --border: #27313f;
+  --text: #e6eaf0; --muted: #9aa7b4;
+  --brand: #4a86c5; --brand-hover: #5e94cc; --brand-active: #3a70a8; --brand-fg: #0b1420; --brand-subtle: #16222f;
+  --ring: #7db2e3; --success: #34d399; --warning: #fbbf24; --error: #f87171; --info: #7dd3fc;
+}
+
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-elevated: var(--elevated);
+  --color-border: var(--border); --color-text: var(--text); --color-muted: var(--muted);
+  --color-brand: var(--brand); --color-brand-hover: var(--brand-hover); --color-brand-active: var(--brand-active);
+  --color-brand-fg: var(--brand-fg); --color-brand-subtle: var(--brand-subtle);
+  --color-ring: var(--ring); --color-success: var(--success); --color-warning: var(--warning);
+  --color-error: var(--error); --color-info: var(--info);
+  --font-sans: "Inter", "Vazirmatn", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+
+body { background: var(--bg); color: var(--text); font-family: var(--font-sans); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.tnum { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
