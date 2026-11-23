@@ -32,7 +32,10 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           <h1 className="text-2xl font-extrabold text-text">{t.acct.title}</h1>
           <p className="mt-1 text-sm text-muted">{session.user.name} — <span dir="ltr">{session.user.email}</span></p>
         </div>
-        <SignOutButton label={t.auth.signout} />
+        <div className="flex items-center gap-3">
+          <Link href={`/${locale}/account/settings`} className="cursor-pointer rounded-md border border-border px-4 py-2 text-xs font-semibold text-muted hover:text-text">{t.acct.settings}</Link>
+          <SignOutButton label={t.auth.signout} />
+        </div>
       </div>
       {okBanner && <p role="status" className="mt-4 rounded-md border border-success/40 bg-success/10 px-4 py-2 text-sm font-semibold text-success">{t.acct.status}: OK</p>}
       {sp.err && <p role="alert" className="mt-4 rounded-md border border-error/40 bg-error/10 px-4 py-2 text-sm font-semibold text-error">{sp.err}</p>}

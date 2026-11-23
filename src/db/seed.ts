@@ -19,13 +19,13 @@ const ROLES: Array<[string, string, string]> = [
 const PERMS = [
   "dashboard.view", "products.view", "products.manage", "orders.view", "orders.manage",
   "quotes.issue", "payments.verify", "users.manage", "users.unlock", "cms.manage",
-  "seo.manage", "settings.manage", "audit.view",
+  "seo.manage", "settings.manage", "audit.view", "contacts.view",
 ];
 const ROLE_PERMS: Record<string, string[]> = {
   super_admin: PERMS, admin: PERMS,
-  sales: ["dashboard.view", "products.view", "orders.view", "orders.manage", "quotes.issue"],
+  sales: ["dashboard.view", "products.view", "orders.view", "orders.manage", "quotes.issue", "contacts.view"],
   finance: ["dashboard.view", "orders.view", "payments.verify"],
-  content_editor: ["dashboard.view", "products.view", "cms.manage"],
+  content_editor: ["dashboard.view", "products.view", "cms.manage", "contacts.view"],
   seo_manager: ["dashboard.view", "products.view", "seo.manage"],
   warehouse: ["dashboard.view", "products.view", "orders.view"],
   customer: [],

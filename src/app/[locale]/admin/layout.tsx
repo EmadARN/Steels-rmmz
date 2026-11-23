@@ -5,12 +5,15 @@ import { getSession, getPermissionKeys } from "@/lib/guard";
 
 export const dynamic = "force-dynamic";
 
-const NAV: Array<{ href: string; key: "overview" | "products" | "orders" | "quotes" | "payments" | "users" | "seo" | "settings"; perm: string }> = [
+const NAV: Array<{ href: string; key: "overview" | "products" | "categories" | "orders" | "quotes" | "payments" | "customers" | "contacts" | "users" | "seo" | "settings"; perm: string }> = [
   { href: "", key: "overview", perm: "dashboard.view" },
   { href: "/products", key: "products", perm: "products.view" },
+  { href: "/categories", key: "categories", perm: "products.view" },
   { href: "/orders", key: "orders", perm: "orders.view" },
   { href: "/quotes", key: "quotes", perm: "orders.view" },
   { href: "/payments", key: "payments", perm: "payments.verify" },
+  { href: "/customers", key: "customers", perm: "users.manage" },
+  { href: "/contacts", key: "contacts", perm: "contacts.view" },
   { href: "/users", key: "users", perm: "users.manage" },
   { href: "/seo", key: "seo", perm: "seo.manage" },
   { href: "/settings", key: "settings", perm: "settings.manage" },

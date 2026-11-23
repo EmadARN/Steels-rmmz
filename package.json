@@ -16,7 +16,10 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
-    "test:all": "VITEST_ALL=1 vitest run"
+    "test:all": "VITEST_ALL=1 vitest run",
+    "db:verify": "tsx --conditions=react-server scripts/verify-db.ts",
+    "smoke": "node scripts/smoke.mjs",
+    "smoke:panel": "node scripts/smoke-panel.mjs"
   },
   "dependencies": {
     "@tanstack/react-form": "1.33.5",

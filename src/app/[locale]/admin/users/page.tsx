@@ -25,7 +25,7 @@ export default async function AdminUsers({ params, searchParams }: { params: Pro
       {sp.err && <p role="alert" className="mt-3 text-xs font-bold text-error">{sp.err}</p>}
       <div className="mt-4 overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[640px] text-sm">
-          <thead className="bg-surface"><tr className="text-xs text-muted"><th className="p-3 text-start">{t.auth.name}</th><th className="p-3 text-start">{t.auth.email}</th><th className="p-3 text-start">Roles</th><th className="p-3 text-start">Lock</th></tr></thead>
+          <thead className="bg-surface"><tr className="text-xs text-muted"><th className="p-3 text-start">{t.auth.name}</th><th className="p-3 text-start">{t.auth.email}</th><th className="p-3 text-start">{t.admin.roles_col}</th><th className="p-3 text-start">{t.admin.lock_col}</th></tr></thead>
           <tbody className="divide-y divide-border">
             {users.map((u) => {
               const myRoles = urRows.filter((r) => r.userId === u.id).map((r) => roleRows.find((rr) => rr.id === r.roleId)?.key).filter(Boolean);

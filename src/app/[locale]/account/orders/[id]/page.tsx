@@ -34,7 +34,10 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
       <Link href={`/${locale}/account`} className="text-xs font-bold text-brand hover:underline">← {t.acct.orders}</Link>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <h1 className="tnum text-2xl font-extrabold text-text" dir="ltr">{order.number}</h1>
-        <span className="rounded-full bg-brand-subtle px-4 py-1.5 text-xs font-bold text-brand">{t.status.order[order.status as keyof typeof t.status.order]}</span>
+        <div className="flex items-center gap-2">
+          <Link href={`/${locale}/account/orders/${order.id}/invoice`} className="cursor-pointer rounded-md border border-border px-4 py-1.5 text-xs font-bold text-muted hover:text-text">{t.acct.invoice}</Link>
+          <span className="rounded-full bg-brand-subtle px-4 py-1.5 text-xs font-bold text-brand">{t.status.order[order.status as keyof typeof t.status.order]}</span>
+        </div>
       </div>
       {sp.ok === "proof" && <p role="status" className="mt-4 rounded-md border border-success/40 bg-success/10 px-4 py-2 text-sm font-semibold text-success">{t.acct.proof_sent}</p>}
       {sp.err && <p role="alert" className="mt-4 rounded-md border border-error/40 bg-error/10 px-4 py-2 text-sm font-semibold text-error">{sp.err}</p>}

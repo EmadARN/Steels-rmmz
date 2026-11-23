@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { sql, eq, and, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
-import { products, productTranslations, cmsPages, faqs, settings } from "@/db/schema";
+import { products, productTranslations, productImages, cmsPages, faqs, settings } from "@/db/schema";
 import { getSession, getPermissionKeys } from "@/lib/guard";
 import { isLocale, type Locale } from "@/i18n";
 
@@ -25,12 +25,16 @@ export default async function SeoAdminPage({ params }: { params: Promise<{ local
   const [noImg] = await db.select({ n: sql<number>`count(*)::int` }).from(products).where(and(eq(products.isPublished, true), sql`not exists (select 1 from product_images pi where pi.product_id = ${products.id})`));
   const missingMeta = await db.select({ locale: productTranslations.locale, n: sql<number>`count(*)::int` }).from(productTranslations).innerJoin(products, eq(products.id, productTranslations.productId)).where(and(eq(products.isPublished, true), or(isNull(productTranslations.seoTitle), eq(productTranslations.seoTitle, "")))).groupBy(productTranslations.locale);
   const metaMap = Object.fromEntries(missingMeta.map((m) => [m.locale, Number(m.n)]));
+  const dupMeta = await db.select({ t: productTranslations.seoTitle, n: sql<number>`count(*)::int` }).from(productTranslations).where(sql`${productTranslations.seoTitle} is not null and ${productTranslations.seoTitle} <> ''`).groupBy(productTranslations.seoTitle).having(sql`count(*) > 1`);
+  const [noAlt] = await db.select({ n: sql<number>`count(*)::int` }).from(productImages).where(sql`coalesce(${productImages.alt}, '') = ''`);
   const cms = await db.select().from(cmsPages);
   const [faqN] = await db.select({ n: sql<number>`count(*)::int` }).from(faqs).where(eq(faqs.isPublished, true));
   const s = Object.fromEntries((await db.select().from(settings)).map((r) => [r.key, r.value]));
 
   const checks: Check[] = [];
   checks.push({ label: "Published products (demo-labeled)", status: Number(pub.n) === 0 ? "fail" : Number(demoPub.n) > 0 ? "warn" : "pass", detail: `${pub.n} published, ${demoPub.n} demo` });
+  checks.push({ label: "Duplicate SEO titles across products", status: dupMeta.length === 0 ? "pass" : "warn", detail: dupMeta.length === 0 ? "none" : `${dupMeta.length} title(s) shared by multiple products` });
+  checks.push({ label: "Image alt text present on all product images", status: Number(noAlt.n) === 0 ? "pass" : "warn", detail: `${noAlt.n} image(s) missing alt` });
   for (const l of LOCALES) {
     const n = countMap[l] ?? 0;
     checks.push({ label: `Localized translations for published products — ${l}`, status: n >= Number(pub.n) ? "pass" : "fail", detail: `${n}/${pub.n} present` });

@@ -29,3 +29,13 @@ export const faqs = pgTable("faqs", {
   sort: integer("sort").notNull().default(0),
   isPublished: boolean("is_published").notNull().default(true),
 });
+
+export const contactRequests = pgTable("contact_requests", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  message: text("message").notNull(),
+  locale: text("locale").notNull().default("en"),
+  status: text("status").notNull().default("new"), // new | handled
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
