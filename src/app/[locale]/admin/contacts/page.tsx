@@ -4,7 +4,7 @@ import { requirePermission } from "@/lib/guard";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { contactRequests } from "@/db/schema";
-import { markContactHandledAction } from "@/lib/actions/admin";
+import { markContactHandledAction } from "@/lib/actions/admin-taxonomy";
 
 export const dynamic = "force-dynamic";
 

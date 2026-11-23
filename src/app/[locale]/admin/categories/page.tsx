@@ -4,7 +4,7 @@ import { requirePermission } from "@/lib/guard";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { categories, products } from "@/db/schema";
-import { createCategoryAction, toggleCategoryAction } from "@/lib/actions/admin";
+import { createCategoryAction, toggleCategoryAction } from "@/lib/actions/admin-taxonomy";
 
 export const dynamic = "force-dynamic";
 
