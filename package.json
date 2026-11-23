@@ -15,7 +15,7 @@
     "bootstrap:admin": "tsx --conditions=react-server scripts/bootstrap-admin.ts",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
-    "test:integration": "vitest run tests/integration",
+    "test:integration": "VITEST_ALL=1 vitest run tests/integration",
     "test:all": "VITEST_ALL=1 vitest run",
     "db:verify": "tsx --conditions=react-server scripts/verify-db.ts",
     "smoke": "node scripts/smoke.mjs",

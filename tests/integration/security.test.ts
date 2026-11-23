@@ -1,5 +1,5 @@
 // Integration test against industrial_shop_test (migrated copy of the schema).
-// Run: DATABASE_URL=postgres://shop_dev:shop_dev_local_2026@127.0.0.1:5432/industrial_shop_test npx vitest run tests/integration
+// Run: DATABASE_URL=postgres://shop_dev:shop_dev_local_2026@127.0.0.1:5432/industrial_shop_test npm run test:integration
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 
