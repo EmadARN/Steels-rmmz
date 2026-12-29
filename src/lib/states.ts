@@ -38,10 +38,6 @@ export const PAYMENT_TRANSITIONS: Record<PaymentStatus, PaymentStatus[]> = {
 
 // Invariants: a payment can only become "verified" via the finance role.
 // Proof upload may move -> proof_submitted/under_verification only. Never "verified".
-export function canTransition<S extends string>(
-  table: Record<S, S[]>,
-  from: S,
-  to: S,
-): boolean {
+export function canTransition<S extends string>(table: Record<S, S[]>, from: S, to: S): boolean {
   return (table[from] ?? []).includes(to);
 }

@@ -1,0 +1,57 @@
+.store-error-shell {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding: clamp(2rem, 7vw, 6rem) var(--page-gutter);
+}
+.store-error-panel {
+  display: grid;
+  grid-template-columns: 45% 1fr;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.store-error-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(19rem, 34vw, 28rem);
+  background:
+    linear-gradient(130deg, #10294ec9, #22427777),
+    url("/images/steel-coil-editorial.webp") center/cover,
+    var(--steel);
+  color: white;
+  font:
+    850 clamp(7rem, 13vw, 10rem)/1 Inter,
+    sans-serif;
+  letter-spacing: -0.065em;
+}
+.store-error-photo:after {
+  content: "";
+  position: absolute;
+  inset: 1rem;
+  border: 1px solid #ffffff55;
+  border-inline: 0;
+  background: repeating-linear-gradient(90deg, #ffffff70 0 1px, transparent 1px 12px) top/100% 6px no-repeat;
+}
+.store-error-copy {
+  align-self: center;
+  padding: clamp(1.5rem, 4.5vw, 4rem);
+}
+@media (max-width: 48rem) {
+  .store-error-panel {
+    grid-template-columns: 1fr;
+  }
+  .store-error-photo {
+    min-height: clamp(12rem, 40vw, 17rem);
+  }
+  .store-error-copy {
+    padding: 1.5rem;
+  }
+}
+@media (max-width: 30rem) {
+  .store-error-copy .store-button {
+    width: 100%;
+  }
+}

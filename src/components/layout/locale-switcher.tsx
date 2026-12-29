@@ -1,25 +1,57 @@
 "use client";
-import { usePathname } from "next/navigation";
-import Link from "next/link";
-const LOCALES = [
-  { code: "en", label: "EN" },
-  { code: "fa", label: "فا" },
-  { code: "zh-CN", label: "中文" },
+import { Suspense } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
+const OPTIONS: Array<{ code: Locale; name: string }> = [
+  { code: "fa", name: "فارسی" },
+  { code: "en", name: "English" },
+  { code: "zh-CN", name: "中文" },
 ];
-export function LocaleSwitcher() {
-  const pathname = usePathname() || "/en";
-  function swap(locale: string) {
+export function LocaleSwitcher({
+  label,
+  variant = "compact",
+}: {
+  label: string;
+  variant?: "compact" | "list";
+}) {
+  return (
+    <Suspense fallback={<span aria-hidden="true" className="block min-h-11 min-w-32" />}>
+      <LocaleLinks label={label} variant={variant} />
+    </Suspense>
+  );
+}
+
+function LocaleLinks({ label, variant }: { label: string; variant: "compact" | "list" }) {
+  const pathname = usePathname() || `/${DEFAULT_LOCALE}`;
+  const search = useSearchParams().toString();
+  function swap(locale: Locale) {
     const parts = pathname.split("/");
     parts[1] = locale;
-    return parts.join("/") || `/${locale}`;
+    return `${parts.join("/")}${search ? `?${search}` : ""}`;
   }
   return (
-    <nav aria-label="Language" className="flex items-center gap-1 text-xs font-semibold">
-      {LOCALES.map((l, i) => (
-        <span key={l.code} className="flex items-center gap-1">
-          {i > 0 && <span className="text-border">·</span>}
-          <Link href={swap(l.code)} className="cursor-pointer rounded px-1.5 py-1 text-muted hover:text-brand">{l.label}</Link>
-        </span>
+    <nav
+      aria-label={label}
+      className={
+        variant === "list" ? "grid justify-items-start" : "flex items-center gap-0.5 text-sm font-semibold"
+      }
+    >
+      {OPTIONS.map((l) => (
+        <a
+          key={l.code}
+          href={swap(l.code)}
+          hrefLang={l.code}
+          lang={l.code}
+          dir={l.code === "fa" ? "rtl" : "ltr"}
+          aria-current={pathname.split("/")[1] === l.code ? "true" : undefined}
+          onClick={(event) => {
+            event.currentTarget.hash = location.hash;
+            document.cookie = `ib2b_locale=${l.code}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+          }}
+          className="inline-flex min-h-11 min-w-10 items-center justify-center rounded-sm px-2 text-muted hover:bg-brand-subtle aria-[current=true]:font-bold aria-[current=true]:text-text"
+        >
+          {l.name}
+        </a>
       ))}
     </nav>
   );

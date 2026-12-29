@@ -1,97 +1,276 @@
+import { SalesCall } from "@/components/shared/sales-call";
+import { salesCopy } from "@/i18n/sales";
+import { customCopy } from "@/i18n/custom";
+import { siteOrigin } from "@/lib/brand";
+import { unitLabel } from "@/i18n/content";
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getDict, INTL_LOCALE, isLocale, type Locale } from "@/i18n";
+import { ArrowDown, Download, FileCheck2 } from "lucide-react";
+import { DEFAULT_LOCALE, getDict, INTL_LOCALE, isLocale, type Locale } from "@/i18n";
 import { getProductDetail } from "@/lib/catalog";
-import { formatMinor } from "@/lib/money";
 import { AddToCart } from "@/components/cart/add-to-cart";
 import { ProductCard } from "@/components/product/product-card";
+import { MobileQuote } from "@/components/product/mobile-quote";
+import { ProductGallery } from "@/components/product/product-gallery";
+import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[locale]/product/[slug]">): Promise<Metadata> {
   const { locale: raw, slug } = await params;
-  const locale = (isLocale(raw) ? raw : "en") as Locale;
+  const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const p = await getProductDetail(locale, slug);
   if (!p) return {};
   return {
     title: p.seoTitle ?? p.name,
     description: p.seoDescription ?? p.summary ?? undefined,
-    alternates: { canonical: `/${locale}/product/${slug}`, languages: { en: `/en/product/${slug}`, fa: `/fa/product/${slug}`, "zh-CN": `/zh-CN/product/${slug}`, "x-default": `/en/product/${slug}` } },
+    alternates: {
+      canonical: `/${locale}/product/${slug}`,
+      languages: {
+        en: `/en/product/${slug}`,
+        fa: `/fa/product/${slug}`,
+        "zh-CN": `/zh-CN/product/${slug}`,
+        "x-default": `/${DEFAULT_LOCALE}/product/${slug}`,
+      },
+    },
   };
 }
 
-export default async function ProductPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+function documentLink(value: string | null, origin: string) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value, origin);
+    if (url.protocol === "https:" || url.protocol === "http:") return url.href;
+  } catch {
+    return undefined;
+  }
+}
+
+export default async function ProductPage({ params }: PageProps<"/[locale]/product/[slug]">) {
   const { locale: raw, slug } = await params;
   const locale = raw as Locale;
   const t = getDict(locale);
   const p = await getProductDetail(locale, slug);
   if (!p) notFound();
   const intl = INTL_LOCALE[locale];
-  const primary = p.images.find((i) => i.isPrimary) ?? p.images[0];
-  const price = p.priceMode === "indicative" && p.priceMinor != null ? `${t.prod.from} ${formatMinor(p.priceMinor, p.currency, intl)}` : t.prod.quote_only;
-  const catName = locale === "fa" ? p.categoryFa : locale === "zh-CN" ? p.categoryZh : p.categoryEn;
-  const specName = (s: typeof p.specs[number]) => locale === "fa" ? s.nameFa : locale === "zh-CN" ? s.nameZh : s.nameEn;
-  const attrLabel: Record<string, string> = { material: locale === "fa" ? "متریال" : locale === "zh-CN" ? "材料" : "Material", dimensions: locale === "fa" ? "ابعاد" : locale === "zh-CN" ? "尺寸" : "Dimensions", surface: locale === "fa" ? "پرداخت سطح" : locale === "zh-CN" ? "表面" : "Surface", general: locale === "fa" ? "عمومی" : locale === "zh-CN" ? "通用" : "General" };
+  const numbers = new Intl.NumberFormat(intl, { maximumFractionDigits: 4 });
+  const media = [...p.images].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
+  const category = { en: p.categoryEn, fa: p.categoryFa, "zh-CN": p.categoryZh }[locale];
   const groups = new Map<string, typeof p.specs>();
-  for (const s of p.specs) groups.set(s.groupName, [...(groups.get(s.groupName) ?? []), s]);
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const jsonLd: Record<string, unknown> = { "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.sku, description: p.summary ?? undefined, image: primary ? [`${siteUrl}${primary.url}`] : undefined, category: catName };
-  if (p.priceMode === "indicative" && p.priceMinor != null) {
-    jsonLd.offers = { "@type": "Offer", price: p.currency === "IRR" || p.currency === "IRT" ? p.priceMinor : p.priceMinor / 100, priceCurrency: p.currency, availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", url: `${siteUrl}/${locale}/product/${p.slug}` };
+  for (const spec of p.specs) {
+    const group = groups.get(spec.groupName);
+    if (group) group.push(spec);
+    else groups.set(spec.groupName, [spec]);
   }
+  const groupLabels: Record<string, string> = {
+    material: t.storefront.material,
+    dimensions: t.storefront.dimensions,
+    surface: t.storefront.surface,
+    general: t.storefront.general,
+  };
+  const siteUrl = siteOrigin;
+  const datasheet = documentLink(p.datasheetUrl, siteUrl);
+  const image = documentLink(media[0]?.url ?? null, siteUrl);
+  const jsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: p.name,
+    sku: p.sku,
+    description: p.summary ?? undefined,
+    image: image ? [image] : undefined,
+    category,
+  };
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <nav className="text-xs text-muted" aria-label="Breadcrumb">
-        <Link href={`/${locale}`} className="hover:text-brand">{t.nav.home}</Link><span aria-hidden="true"> / </span>
-        <Link href={`/${locale}/catalog?category=${p.categorySlug}`} className="hover:text-brand">{catName}</Link><span aria-hidden="true"> / </span>
-        <span className="text-text">{p.name}</span>
-      </nav>
-      <div className="mt-5 grid gap-8 lg:grid-cols-2">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-surface">
-          {primary && <Image src={primary.url} alt={primary.alt || p.name} fill priority sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />}
-          {p.demo && <span className="absolute top-3 start-3 rounded bg-warning/90 px-2 py-0.5 text-[11px] font-bold text-white">{t.prod.demo}</span>}
+    <div className="store-container store-page product-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
+      <Breadcrumbs
+        label={t.storefront.breadcrumb}
+        canonical={`/${locale}/product/${p.slug}`}
+        items={[
+          { label: t.nav.home, href: `/${locale}` },
+          { label: t.nav.catalog, href: `/${locale}/catalog` },
+          {
+            label: category,
+            href: `/${locale}/catalog?${new URLSearchParams({ category: p.categorySlug })}`,
+          },
+          { label: p.name },
+        ]}
+      />
+      <div className="store-page-heading flex flex-col items-start gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <p className="store-meta tnum mb-2 break-words">
+            {t.prod.sku} <bdi dir="ltr">{p.sku}</bdi>
+          </p>
+          <h1 className="store-heading store-product-title">
+            <bdi>{p.name}</bdi>
+          </h1>
         </div>
-        <div>
-          <h1 className="text-2xl font-extrabold leading-snug text-text md:text-3xl">{p.name}</h1>
-          <p className="tnum mt-2 text-xs uppercase tracking-wide text-muted">{t.prod.sku}: {p.sku}</p>
-          {p.summary && <p className="mt-4 leading-relaxed text-muted">{p.summary}</p>}
-          <p className="mt-5 text-2xl font-extrabold text-brand">{price}</p>
-          <p className="tnum mt-1 text-xs text-muted">{t.prod.in_stock}: {p.stock} · {t.prod.sheet}: {p.unit}{p.certificate ? ` · ${t.prod.cert}` : ""}</p>
-          <div className="mt-6 rounded-xl border border-border bg-surface p-5">
-            <AddToCart productId={p.id} addLabel={t.prod.add} qtyLabel={t.prod.qty} />
-            <Link href={`/${locale}/cart`} className="mt-3 block text-center text-xs font-semibold text-brand hover:underline">{t.nav.cart} →</Link>
+        {groups.size > 0 && (
+          <a href="#specs" className="store-link inline-flex shrink-0 min-h-11 items-center gap-2 text-sm">
+            {t.prod.specs}
+            <ArrowDown size={16} aria-hidden="true" />
+          </a>
+        )}
+      </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
+        <ProductGallery
+          key={slug}
+          images={media.map(({ id, url, alt }) => ({ id, url, alt: locale === "en" ? alt : p.name }))}
+          title={p.name}
+          imageLabel={t.storefront.productImage}
+          fullLabel={t.storefront.fullImage}
+          locale={intl}
+        />
+        <div className="min-w-0">
+          <div id="product-quote" tabIndex={-1} className="store-panel product-quote p-4 sm:p-6">
+            <p className="text-xl font-bold text-brand sm:text-2xl">{t.prod.quote_only}</p>
+            {p.summary && <p className="mt-3 max-w-[60ch] text-muted">{p.summary}</p>}
+            <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-y border-border py-3 text-sm">
+              {!p.unverified && (
+                <div className="flex items-baseline gap-2">
+                  <dt className="text-muted">{t.prod.in_stock}</dt>
+                  <dd className="tnum font-bold">
+                    <bdi>{numbers.format(p.stock)}</bdi>
+                  </dd>
+                </div>
+              )}
+              <div className="flex items-baseline gap-2">
+                <dt className="text-muted">{t.prod.sheet}</dt>
+                <dd className="font-bold">
+                  <bdi>{unitLabel(p.unit, locale)}</bdi>
+                </dd>
+              </div>
+              {p.certificate && (
+                <div className="flex items-center gap-1.5">
+                  <FileCheck2 size={16} className="text-brand" aria-hidden="true" />
+                  <dt>{t.prod.cert}</dt>
+                  <dd className="sr-only">{t.admin.active}</dd>
+                </div>
+              )}
+            </dl>
+            <p className="store-meta mt-3">{t.storefront.stockReview}</p>
+            <div className="mt-4">
+              <AddToCart
+                key={p.id}
+                productId={p.id}
+                addLabel={t.prod.add}
+                unit={p.unit}
+                qtyLabel={`${t.prod.qty} (${unitLabel(p.unit, locale)})`}
+                feedback={{
+                  added: t.storefront.cartAdded,
+                  unavailable: t.storefront.unavailable,
+                  invalid: t.cart.validation,
+                  full: t.storefront.cartFull,
+                }}
+              />
+              <div className="mt-3 flex flex-wrap items-center gap-x-5">
+                <Link
+                  href={`/${locale}/cart`}
+                  className="store-link inline-flex min-h-11 items-center text-sm"
+                >
+                  {t.storefront.viewCart}
+                </Link>
+                <Link
+                  href={`/${locale}/custom-order`}
+                  className="store-link inline-flex min-h-11 items-center text-sm"
+                >
+                  {customCopy[locale].title}
+                </Link>
+              </div>
+            </div>
           </div>
-          {p.description && <p className="mt-6 text-sm leading-relaxed text-muted">{p.description}</p>}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 px-1 text-sm text-muted">
+            <span>{salesCopy[locale].help}</span>
+            <SalesCall locale={locale} />
+          </div>
+          {datasheet && (
+            <a
+              href={datasheet}
+              className="store-button store-button--secondary mt-4"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Download size={17} aria-hidden="true" />
+              {t.storefront.datasheet}
+            </a>
+          )}
         </div>
       </div>
+
+      <MobileQuote>
+        <SalesCall locale={locale} compact />
+        <a href="#product-quote" className="store-button">
+          {salesCopy[locale].quote}
+        </a>
+      </MobileQuote>
       {groups.size > 0 && (
-        <section className="mt-10" aria-labelledby="specs">
-          <h2 id="specs" className="text-xl font-extrabold text-text">{t.prod.specs}</h2>
-          <div className="mt-4 overflow-x-auto rounded-xl border border-border">
-            <table className="w-full min-w-[480px] text-sm">
-              <thead className="bg-surface text-start"><tr>{[...groups.keys()].map((g) => <th key={g} className="px-4 py-2 text-start font-bold text-brand">{attrLabel[g] ?? g}</th>)}</tr></thead>
-              <tbody className="divide-y divide-border">
-                <tr>{[...groups.entries()].map(([g, items]) => (
-                  <td key={g} className="align-top px-4 py-3">
-                    <dl className="space-y-2">{items.map((s) => (
-                      <div key={s.key} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/60 pb-1.5 last:border-0">
-                        <dt className="text-muted">{specName(s)}</dt>
-                        <dd className="tnum font-semibold text-text">{String(s.value ?? "—")}{s.unit ? ` ${s.unit}` : ""}</dd>
-                      </div>
-                    ))}</dl>
-                  </td>
-                ))}</tr>
-              </tbody>
-            </table>
+        <section className="mt-10 border-t border-border pt-6" aria-labelledby="specs">
+          <h2 id="specs" className="store-subheading">
+            {t.prod.specs}
+          </h2>
+          <div className="mt-4 grid items-start gap-4 md:grid-cols-2">
+            {[...groups.entries()].map(([group, specs]) => (
+              <div key={group} className="store-panel overflow-hidden">
+                <table className="w-full table-fixed text-sm">
+                  <caption className="border-b border-border bg-surface px-4 py-3 text-start font-bold text-text">
+                    {groupLabels[group] ?? group}
+                  </caption>
+                  <tbody className="divide-y divide-border">
+                    {specs.map((spec) => {
+                      const label = { en: spec.nameEn, fa: spec.nameFa, "zh-CN": spec.nameZh }[locale];
+                      const numeric = spec.valueText == null && spec.valueNumber != null;
+                      const value = numeric
+                        ? numbers.format(Number(spec.valueNumber))
+                        : (spec.valueText ?? "—");
+                      return (
+                        <tr key={spec.key}>
+                          <th scope="row" className="px-4 py-3 text-start font-medium break-words text-muted">
+                            {label}
+                          </th>
+                          <td className="tnum px-4 py-3 text-start font-semibold break-words">
+                            <bdi dir={numeric ? "ltr" : "auto"}>
+                              {value}
+                              {spec.unit ? ` ${spec.unit}` : ""}
+                            </bdi>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ))}
           </div>
         </section>
       )}
-      {p.apps && (<section className="mt-8"><h2 className="text-xl font-extrabold text-text">{t.prod.apps}</h2><p className="mt-2 text-sm leading-relaxed text-muted">{p.apps}</p></section>)}
+      {(p.description || p.apps) && (
+        <div className="mt-8 grid gap-6 border-t border-border pt-6 md:grid-cols-2">
+          {p.description && (
+            <section>
+              <h2 className="store-subheading">{t.prod.desc}</h2>
+              <p className="mt-2 whitespace-pre-line text-muted">{p.description}</p>
+            </section>
+          )}
+          {p.apps && (
+            <section>
+              <h2 className="store-subheading">{t.prod.apps}</h2>
+              <p className="mt-2 whitespace-pre-line text-muted">{p.apps}</p>
+            </section>
+          )}
+        </div>
+      )}
       {p.related.length > 0 && (
-        <section className="mt-10 pb-6" aria-labelledby="rel">
-          <h2 id="rel" className="text-xl font-extrabold text-text">{t.prod.related}</h2>
-          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">{p.related.map((r) => <ProductCard key={r.slug} p={r} locale={locale} />)}</div>
+        <section className="mt-10 border-t border-border pt-6" aria-labelledby="rel">
+          <h2 id="rel" className="store-subheading">
+            {t.prod.related}
+          </h2>
+          <div className="store-product-grid store-product-grid--wide mt-4">
+            {p.related.map((r) => (
+              <ProductCard key={r.slug} p={r} locale={locale} />
+            ))}
+          </div>
         </section>
       )}
     </div>

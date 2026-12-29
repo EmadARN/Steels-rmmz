@@ -1,7 +1,9 @@
+import { unitLabel } from "@/i18n/content";
+import { brandName } from "@/lib/brand";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { getDict, INTL_LOCALE, isLocale, type Locale } from "@/i18n";
+import { DEFAULT_LOCALE, getDict, INTL_LOCALE, isLocale, type Locale } from "@/i18n";
 import { db } from "@/db";
 import { orders, rfqItems, rfqs, payments, user } from "@/db/schema";
 import { getSession, getPermissionKeys } from "@/lib/guard";
@@ -13,13 +15,13 @@ export const dynamic = "force-dynamic";
 
 export default async function ProformaPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale: raw, id } = await params;
-  const locale = (isLocale(raw) ? raw : "en") as Locale;
+  const locale = (isLocale(raw) ? raw : DEFAULT_LOCALE) as Locale;
   const t = getDict(locale);
   const intl = INTL_LOCALE[locale];
   const session = await getSession();
   if (!session) notFound();
   const orderId = Number(id);
-  if (!Number.isInteger(orderId)) notFound();
+  if (!Number.isSafeInteger(orderId) || orderId < 1 || orderId > 2_147_483_647) notFound();
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   if (!order) notFound();
   const keys = await getPermissionKeys(session.user.id);
@@ -35,60 +37,130 @@ export default async function ProformaPage({ params }: { params: Promise<{ local
     db.select().from(payments).where(eq(payments.orderId, order.id)).limit(1),
     getSettings(),
   ]);
-  const company = s["company.name"] || "Industrial B2B Steel";
-  const missing = [!s["company.name"] && "company.name", !s["bank.iban"] && "bank.iban", !s["contact.email"] && "contact.email"].filter(Boolean) as string[];
+  const company = brandName(locale, s["company.name"]);
+  const missing = !s["company.name"] || !s["bank.iban"] || !s["contact.email"];
+  const numbers = new Intl.NumberFormat(intl, { maximumFractionDigits: 4 });
+  const created = new Intl.DateTimeFormat(intl, { dateStyle: "medium", timeZone: "UTC" }).format(
+    order.createdAt,
+  );
+  const money = (minor: number) => formatMinor(minor, order.currency, intl).replace(/\u00a0/g, " ");
   return (
-    <div className="mx-auto max-w-3xl px-6 py-10">
+    <div className="store-container store-page max-w-4xl">
       <div className="print:hidden mb-4 flex items-center justify-between gap-3">
-        <Link href={`/${locale}/account/orders/${order.id}`} className="text-xs font-semibold text-brand hover:underline">← {t.acct.orders}</Link>
-        <PrintButton label="Print / PDF" />
+        <Link href={`/${locale}/account/orders/${order.id}`} className="store-link tnum">
+          <bdi dir="ltr">{order.number}</bdi>
+        </Link>
+        <PrintButton label={t.storefront.print} />
       </div>
-      {missing.length > 0 && <p className="print:hidden mb-4 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs font-semibold text-warning">Missing settings: {missing.join(", ")} — set them in /admin/settings before issuing real proformas.</p>}
-      <div className="rounded-2xl border border-border bg-surface p-8 print:rounded-none print:border-0">
+      {missing && (
+        <p className="store-status print:hidden mb-4 border border-warning/40 bg-warning/10 text-warning">
+          {t.storefront.companySettingsPending}
+        </p>
+      )}
+      <article className="store-panel p-4 sm:p-8 print:rounded-none print:border-0">
         <div className="flex flex-wrap items-start justify-between gap-6 border-b border-border pb-6">
-          <div>
-            <h1 className="text-2xl font-extrabold text-text">{company}</h1>
-            {s["contact.address"] && <p className="mt-1 max-w-xs text-xs text-muted">{s["contact.address"]}</p>}
-            {s["contact.phone"] && <p className="tnum text-xs text-muted" dir="ltr">{s["contact.phone"]}</p>}
-            {s["contact.email"] && <p className="text-xs text-muted" dir="ltr">{s["contact.email"]}</p>}
+          <div className="min-w-0 break-words">
+            <h1 className="store-heading">{t.acct.invoice}</h1>
+            <p className="mt-2 font-bold">
+              <bdi>{company}</bdi>
+            </p>
+            {s["contact.address"] && <p className="store-meta mt-1 max-w-xs">{s["contact.address"]}</p>}
+            {s["contact.phone"] && (
+              <p className="store-meta tnum">
+                <bdi dir="ltr">{s["contact.phone"]}</bdi>
+              </p>
+            )}
+            {s["contact.email"] && (
+              <p className="store-meta">
+                <bdi dir="ltr">{s["contact.email"]}</bdi>
+              </p>
+            )}
           </div>
-          <div className="text-end">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted">{t.acct.invoice}</p>
-            <p className="tnum mt-1 text-xl font-black text-text" dir="ltr">{order.number}</p>
-            <p className="tnum text-xs text-muted">{order.createdAt.toISOString().slice(0, 10)}</p>
-            {payment && <p className="mt-2 inline-block rounded-full bg-brand-subtle px-3 py-1 text-[11px] font-bold text-brand">{t.status.payment[payment.status]}</p>}
+          <div className="sm:text-end">
+            <p className="tnum text-xl font-bold">
+              <bdi dir="ltr">{order.number}</bdi>
+            </p>
+            <time className="store-meta tnum" dateTime={order.createdAt.toISOString()}>
+              {created}
+            </time>
+            {payment && (
+              <p className="mt-2">
+                <span className="store-chip">{t.status.payment[payment.status]}</span>
+              </p>
+            )}
           </div>
         </div>
-        <div className="mt-6 grid gap-6 sm:grid-cols-2 text-sm">
-          <div>
-            <p className="text-[11px] font-bold uppercase text-muted">{t.cart.name}</p>
-            <p className="font-semibold text-text">{buyer?.name}</p>
-            <p className="text-xs text-muted" dir="ltr">{buyer?.email}</p>
+        {buyer && (
+          <div className="mt-6 min-w-0 break-words text-sm">
+            <div>
+              <p className="store-label">{t.cart.name}</p>
+              <p className="font-semibold">
+                <bdi>{buyer.name}</bdi>
+              </p>
+              <p className="store-meta">
+                <bdi dir="ltr">{buyer.email}</bdi>
+              </p>
+            </div>
           </div>
-        </div>
-        <table className="mt-6 w-full text-sm">
-          <thead><tr className="border-b border-border text-xs text-muted"><th className="py-2 text-start">SKU</th><th className="py-2 text-start">{t.prod.sheet}</th><th className="py-2 text-end">Qty</th><th className="py-2 text-end">{t.admin.amount}</th></tr></thead>
+        )}
+        <table className="mt-6 w-full table-fixed border-y border-border text-sm">
+          <thead>
+            <tr className="border-b border-border bg-bg text-sm text-muted">
+              <th scope="col" className="w-[43%] px-2 py-3 text-start sm:w-1/2 sm:px-3">
+                {t.nav.catalog}
+              </th>
+              <th scope="col" className="w-[18%] px-2 py-3 text-start sm:px-3">
+                {t.cart.qty}
+              </th>
+              <th scope="col" className="px-2 py-3 text-end sm:px-3">
+                {t.storefront.lineAmount}
+              </th>
+            </tr>
+          </thead>
           <tbody className="divide-y divide-border">
             {items.map((i) => (
               <tr key={i.id}>
-                <td className="tnum py-2 text-xs" dir="ltr">{i.skuSnapshot}</td>
-                <td className="py-2 text-muted">{i.nameSnapshot}</td>
-                <td className="tnum py-2 text-end">{Number(i.quantity)} {i.unit}</td>
-                <td className="tnum py-2 text-end">{i.lineTotalMinor != null ? formatMinor(i.lineTotalMinor, order.currency, intl) : "—"}</td>
+                <th scope="row" className="px-2 py-3 text-start font-semibold break-words sm:px-3">
+                  <bdi>{i.nameSnapshot}</bdi>
+                  <p className="store-meta tnum">
+                    <bdi dir="ltr">{i.skuSnapshot}</bdi>
+                  </p>
+                </th>
+                <td className="tnum px-2 py-3 break-words sm:px-3">
+                  <bdi>
+                    {numbers.format(Number(i.quantity))} {unitLabel(i.unit, locale)}
+                  </bdi>
+                </td>
+                <td className="tnum px-2 py-3 text-end sm:px-3">
+                  <bdi>{i.lineTotalMinor != null ? money(i.lineTotalMinor) : "—"}</bdi>
+                </td>
               </tr>
             ))}
           </tbody>
-          <tfoot><tr><td colSpan={3} className="py-3 text-end font-extrabold text-text">{t.cart.total}</td><td className="tnum py-3 text-end font-black text-brand">{formatMinor(order.totalMinor, order.currency, intl)}</td></tr></tfoot>
+          <tfoot>
+            <tr className="border-t border-border">
+              <th scope="row" colSpan={2} className="px-2 py-3 text-start font-bold sm:px-3">
+                {t.acct.total}
+              </th>
+              <td className="tnum px-2 py-3 text-end font-bold text-brand sm:px-3">
+                <bdi>{money(order.totalMinor)}</bdi>
+              </td>
+            </tr>
+          </tfoot>
         </table>
-        <div className="mt-6 rounded-xl border border-border bg-bg p-4 text-xs text-muted">
+        <div className="store-panel store-meta mt-6 bg-bg p-4 break-words">
           <p className="font-bold text-text">{t.admin.bank}</p>
           {s["bank.name"] && <p className="mt-1">{s["bank.name"]}</p>}
           {s["bank.holder"] && <p>{s["bank.holder"]}</p>}
-          {s["bank.iban"] && <p className="tnum" dir="ltr">{s["bank.iban"]}</p>}
+          {s["bank.iban"] && (
+            <p className="tnum">
+              <bdi dir="ltr">{s["bank.iban"]}</bdi>
+            </p>
+          )}
           {s["bank.note"] && <p className="mt-2">{s["bank.note"]}</p>}
-          {!s["bank.iban"] && <p className="mt-1 italic">Bank details are configured by the administrator.</p>}
+          {!s["bank.iban"] && <p className="mt-1">{t.storefront.bankPending}</p>}
         </div>
-      </div>
+      </article>
     </div>
   );
 }

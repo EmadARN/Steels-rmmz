@@ -31,11 +31,16 @@ export async function recordFailure(email: string) {
     lockedUntil: lock ? new Date(now.getTime() + LOCK_MS) : (sec?.lockedUntil ?? null),
     updatedAt: now,
   };
-  await db.insert(userSecurity).values(values)
+  await db
+    .insert(userSecurity)
+    .values(values)
     .onConflictDoUpdate({ target: userSecurity.userId, set: values });
   if (lock) {
     await db.insert(auditEvents).values({
-      actorId: null, action: "auth.lockout", entity: "user", entityId: u.id,
+      actorId: null,
+      action: "auth.lockout",
+      entity: "user",
+      entityId: u.id,
       meta: JSON.stringify({ reason: "4 failed attempts / 15min" }),
     });
   }
@@ -44,7 +49,8 @@ export async function recordFailure(email: string) {
 export async function resetFailures(email: string) {
   const [u] = await db.select({ id: user.id }).from(user).where(eq(user.email, email)).limit(1);
   if (!u) return;
-  await db.update(userSecurity)
+  await db
+    .update(userSecurity)
     .set({ failedAttempts: 0, lockedUntil: null, updatedAt: new Date() })
     .where(eq(userSecurity.userId, u.id));
 }

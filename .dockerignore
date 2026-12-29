@@ -1,0 +1,9 @@
+*
+!package*.json
+!next.config.ts
+!tsconfig.json
+!drizzle.config.ts
+!drizzle/
+!src/
+!public/
+!scripts/

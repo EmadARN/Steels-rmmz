@@ -1,26 +1,66 @@
+import { siteOrigin } from "@/lib/brand";
 import type { MetadataRoute } from "next";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { products } from "@/db/schema";
+import { categories, products, cmsPages } from "@/db/schema";
 
-const LOCALES = ["en", "fa", "zh-CN"] as const;
-const STATIC_PATHS = ["", "/catalog", "/about", "/contact"];
+import { DEFAULT_LOCALE, LOCALES } from "@/i18n/config";
+import { storefrontProducts } from "@/lib/storefront-publication";
+
+// Read published products at request time, not from the build machine's database.
+export const dynamic = "force-dynamic";
+const STATIC_PATHS = ["", "/catalog", "/contact", "/custom-order"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const base = siteOrigin;
   const entries: MetadataRoute.Sitemap = [];
-  for (const path of STATIC_PATHS) {
+  const [about] = await db
+    .select({ published: cmsPages.isPublished })
+    .from(cmsPages)
+    .where(eq(cmsPages.slug, "about"));
+  for (const path of about?.published ? [...STATIC_PATHS, "/about"] : STATIC_PATHS) {
     for (const locale of LOCALES) {
       entries.push({
         url: `${base}/${locale}${path}`,
         changeFrequency: path === "" ? "weekly" : "monthly",
         priority: path === "" ? 1 : 0.7,
-        alternates: { languages: Object.fromEntries(LOCALES.map((l) => [l, `${base}/${l}${path}`]).concat([["x-default", `${base}/en${path}`]])) },
+        alternates: {
+          languages: Object.fromEntries(
+            LOCALES.map((l) => [l, `${base}/${l}${path}`]).concat([
+              ["x-default", `${base}/${DEFAULT_LOCALE}${path}`],
+            ]),
+          ),
+        },
       });
     }
   }
   try {
-    const rows = await db.select({ slug: products.slug, updatedAt: products.updatedAt }).from(products).where(eq(products.isPublished, true));
+    const [rows, families] = await Promise.all([
+      db
+        .select({ slug: products.slug, updatedAt: products.updatedAt })
+        .from(products)
+        .where(storefrontProducts),
+      db
+        .selectDistinct({ slug: categories.slug })
+        .from(categories)
+        .innerJoin(products, and(eq(products.categoryId, categories.id), storefrontProducts))
+        .where(eq(categories.isActive, true)),
+    ]);
+    for (const { slug } of families) {
+      const path = `/catalog?${new URLSearchParams({ category: slug })}`;
+      const languages = Object.fromEntries(
+        LOCALES.map((l) => [l, `${base}/${l}${path}`]).concat([
+          ["x-default", `${base}/${DEFAULT_LOCALE}${path}`],
+        ]),
+      );
+      for (const locale of LOCALES)
+        entries.push({
+          url: `${base}/${locale}${path}`,
+          changeFrequency: "weekly",
+          priority: 0.7,
+          alternates: { languages },
+        });
+    }
     for (const p of rows) {
       for (const locale of LOCALES) {
         entries.push({
@@ -28,7 +68,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           lastModified: p.updatedAt,
           changeFrequency: "weekly",
           priority: 0.6,
-          alternates: { languages: Object.fromEntries(LOCALES.map((l) => [l, `${base}/${l}/product/${p.slug}`]).concat([["x-default", `${base}/en/product/${p.slug}`]])) },
+          alternates: {
+            languages: Object.fromEntries(
+              LOCALES.map((l) => [l, `${base}/${l}/product/${p.slug}`]).concat([
+                ["x-default", `${base}/${DEFAULT_LOCALE}/product/${p.slug}`],
+              ]),
+            ),
+          },
         });
       }
     }

@@ -1,15 +1,59 @@
-import { addToCartAction } from "@/lib/actions/cart";
+"use client";
+
+import { quantityStep } from "@/lib/quantity";
+import { useActionState } from "react";
+import { addToCartAction, type AddToCartState } from "@/lib/actions/cart";
 import { SubmitButton } from "./submit-button";
-export function AddToCart({ productId, addLabel, qtyLabel }: { productId: number; addLabel: string; qtyLabel: string }) {
+
+export function AddToCart({
+  unit,
+  productId,
+  addLabel,
+  qtyLabel,
+  feedback,
+}: {
+  unit: string;
+  productId: number;
+  addLabel: string;
+  qtyLabel: string;
+  feedback: Record<NonNullable<AddToCartState["result"]>, string>;
+}) {
+  const [{ result }, action] = useActionState(addToCartAction, {});
   return (
-    <form action={addToCartAction} className="flex items-end gap-2">
-      <input type="hidden" name="productId" value={productId} />
-      <div>
-        <label className="mb-1 block text-[11px] font-semibold text-muted" htmlFor="qty">{qtyLabel}</label>
-        <input id="qty" name="qty" type="number" min="0.001" step="any" defaultValue={1} required inputMode="decimal"
-          className="tnum h-11 w-24 rounded-md border border-border bg-bg px-3 text-sm outline-none focus:border-brand" />
+    <>
+      <form action={action} className="flex flex-wrap items-end gap-2">
+        <input type="hidden" name="productId" value={productId} />
+        <div>
+          <label className="store-label" htmlFor="qty">
+            {qtyLabel}
+          </label>
+          <input
+            id="qty"
+            name="qty"
+            type="number"
+            min={quantityStep(unit)}
+            max="1000000"
+            step={quantityStep(unit)}
+            defaultValue={1}
+            required
+            inputMode="decimal"
+            dir="ltr"
+            className="store-field store-quantity tnum"
+          />
+        </div>
+        <div className="min-w-28 flex-1">
+          <SubmitButton label={addLabel} />
+        </div>
+      </form>
+      <div aria-live="polite">
+        {result && (
+          <p
+            className={`store-status mt-3 ${result === "added" ? "store-status--success" : "store-status--error"}`}
+          >
+            {feedback[result]}
+          </p>
+        )}
       </div>
-      <div className="flex-1"><SubmitButton label={addLabel} /></div>
-    </form>
+    </>
   );
 }

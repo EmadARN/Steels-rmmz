@@ -16,7 +16,7 @@
 # next.js
 /.next/
 /out/
-
+.env
 # production
 /build
 
@@ -32,6 +32,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# isolated local PostgreSQL cluster and its credentials
+/.local/
 
 # vercel
 .vercel

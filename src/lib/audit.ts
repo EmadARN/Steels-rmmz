@@ -2,7 +2,13 @@ import "server-only";
 import { db } from "@/db";
 import { auditEvents } from "@/db/schema";
 
-export async function audit(action: string, entity: string, entityId: string | number | null, meta?: unknown, actorId?: string | null) {
+export async function audit(
+  action: string,
+  entity: string,
+  entityId: string | number | null,
+  meta?: unknown,
+  actorId?: string | null,
+) {
   try {
     await db.insert(auditEvents).values({
       actorId: actorId ?? null,

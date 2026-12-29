@@ -1,3 +1,4 @@
+import { panelsEnabled } from "./panels";
 import "server-only";
 import { headers } from "next/headers";
 import { eq, inArray } from "drizzle-orm";
@@ -6,6 +7,7 @@ import { db } from "@/db";
 import { userRoles, rolePermissions, permissions, userSecurity } from "@/db/schema";
 
 export async function getSession() {
+  if (!panelsEnabled()) return null;
   return auth.api.getSession({ headers: await headers() });
 }
 

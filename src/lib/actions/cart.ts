@@ -1,18 +1,37 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { products } from "@/db/schema";
+import { combinedQuantity, validQuantity } from "@/lib/quantity";
 import { readCart, writeCart } from "@/lib/cart";
+import { storefrontProducts } from "@/lib/storefront-publication";
 
-export async function addToCartAction(formData: FormData) {
+export type AddToCartState = { result?: "added" | "unavailable" | "invalid" | "full" };
+
+export async function addToCartAction(
+  _previous: AddToCartState,
+  formData: FormData,
+): Promise<AddToCartState> {
   const productId = Number(formData.get("productId"));
-  const qty = Number(formData.get("qty") ?? 1);
-  if (!Number.isInteger(productId) || productId <= 0) return;
-  if (!Number.isFinite(qty) || qty <= 0) return;
+  const qty = Number(formData.get("qty"));
+  if (!Number.isInteger(productId) || productId <= 0 || productId > 2_147_483_647 || !validQuantity(qty))
+    return { result: "invalid" };
+  const [available] = await db
+    .select({ unit: products.unit })
+    .from(products)
+    .where(and(eq(products.id, productId), storefrontProducts));
+  if (!available) return { result: "unavailable" };
   const items = await readCart();
   const i = items.findIndex((x) => x.productId === productId);
-  if (i >= 0) items[i] = { productId, qty: Math.min(items[i].qty + qty, 1_000_000) };
-  else items.push({ productId, qty: Math.min(qty, 1_000_000) });
+  const total = combinedQuantity(items[i]?.qty ?? 0, qty, available.unit);
+  if (total === null) return { result: "invalid" };
+  if (i >= 0) items[i] = { productId, qty: total };
+  else if (items.length < 50) items.push({ productId, qty });
+  else return { result: "full" };
   await writeCart(items);
   revalidatePath("/", "layout");
+  return { result: "added" };
 }
 
 export async function updateCartQtyAction(formData: FormData) {
@@ -20,7 +39,13 @@ export async function updateCartQtyAction(formData: FormData) {
   const qty = Number(formData.get("qty"));
   if (!Number.isInteger(productId) || productId <= 0) return;
   const items = await readCart();
-  const next = !Number.isFinite(qty) || qty <= 0 ? items.filter((x) => x.productId !== productId) : items.map((x) => (x.productId === productId ? { ...x, qty: Math.min(qty, 1_000_000) } : x));
+  if (!items.some((i) => i.productId === productId) || !validQuantity(qty)) return;
+  const [product] = await db
+    .select({ unit: products.unit })
+    .from(products)
+    .where(and(eq(products.id, productId), storefrontProducts));
+  if (!product || !validQuantity(qty, product.unit)) return;
+  const next = items.map((i) => (i.productId === productId ? { productId, qty } : i));
   await writeCart(next);
   revalidatePath("/", "layout");
 }

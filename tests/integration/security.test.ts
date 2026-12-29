@@ -5,7 +5,9 @@ import { eq } from "drizzle-orm";
 
 const required = process.env.DATABASE_URL ?? "";
 if (!required.includes("industrial_shop_test")) {
-  throw new Error("Integration tests must run against industrial_shop_test — set DATABASE_URL explicitly (see README).");
+  throw new Error(
+    "Integration tests must run against industrial_shop_test — set DATABASE_URL explicitly (see README).",
+  );
 }
 
 const { db } = await import("@/db");
@@ -36,4 +38,3 @@ describe("4-failed-login lockout", () => {
     expect((await isLocked(EMAIL)).locked).toBe(false);
   });
 });
-

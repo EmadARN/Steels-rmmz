@@ -1,32 +1,38 @@
-// Locale negotiation + redirect for unprefixed paths. Next 16 "proxy" convention.
+import { panelsEnabled } from "@/lib/panels";
+// Saved locale + redirect for unprefixed paths. Next 16 "proxy" convention.
 import { NextRequest, NextResponse } from "next/server";
-
-const LOCALES = ["en", "fa", "zh-CN"];
-const DEFAULT_LOCALE = "en";
-
-function pickLocale(req: NextRequest): string {
-  const cookie = req.cookies.get("ib2b_locale")?.value;
-  if (cookie && LOCALES.includes(cookie)) return cookie;
-  const accept = req.headers.get("accept-language") ?? "";
-  if (/\bfa\b/i.test(accept)) return "fa";
-  if (/zh(-cn|-hans|[-;, ]|$)/i.test(accept)) return "zh-CN";
-  return DEFAULT_LOCALE;
-}
+import { LOCALES } from "@/i18n/config";
+import { preferredLocale } from "@/i18n/routing";
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (
-    pathname.startsWith("/_next") || pathname.startsWith("/api") ||
-    /\.[a-z0-9]+$/i.test(pathname) // static files (images, fonts, sitemap.xml, robots.txt handled below)
-  ) return NextResponse.next();
+
   const matched = LOCALES.find((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`));
-  if (matched) return NextResponse.next();
-  const locale = pickLocale(req);
+  if (
+    matched &&
+    !panelsEnabled() &&
+    /^\/(admin|account|login|register|forgot-password|reset-password)(?:\/|$)/.test(
+      pathname.slice(matched.length + 1),
+    )
+  ) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/" + matched;
+    url.search = "";
+    return NextResponse.redirect(url, 303);
+  }
+  if (matched) {
+    const headers = new Headers(req.headers);
+    headers.set("x-store-locale", matched);
+    return NextResponse.next({ request: { headers } });
+  }
+  if (pathname.startsWith("/_next") || pathname.startsWith("/api") || /\.[a-z0-9]+$/i.test(pathname))
+    return NextResponse.next();
+  const locale = preferredLocale(req.cookies.get("ib2b_locale")?.value);
   const url = req.nextUrl.clone();
   url.pathname = `/${locale}${pathname === "/" ? "" : pathname}`;
   return NextResponse.redirect(url);
 }
 
 export const config = {
-  matcher: ["/((?!_next|api|.*\\..*).*)"],
+  matcher: ["/:locale(en|fa|zh-CN)/:path*", "/((?!_next|api|.*\\..*).*)"],
 };

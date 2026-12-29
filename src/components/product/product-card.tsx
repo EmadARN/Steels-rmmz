@@ -1,31 +1,71 @@
+import { buyer } from "@/i18n/buyer";
 import Link from "next/link";
-import Image from "next/image";
-import { getDict, INTL_LOCALE, type Locale } from "@/i18n";
-import { formatMinor } from "@/lib/money";
+import { ArrowRight, ImageIcon } from "lucide-react";
+import { ProductImage } from "./product-image";
+import { getDict, type Locale } from "@/i18n";
 
 export type CardProduct = {
-  slug: string; sku: string; name: string; imageUrl: string | null;
-  priceMode: string; priceMinor: number | null; currency: string; demo: boolean; stock: number; unit: string;
+  specs?: { key: string; label: string; value: string }[];
+  slug: string;
+  sku: string;
+  name: string;
+  imageUrl: string | null;
+  stock: number;
+  unit: string;
 };
 
-export function ProductCard({ p, locale }: { p: CardProduct; locale: Locale }) {
+export function ProductCard({
+  p,
+  locale,
+  priority = false,
+  heading: Heading = "h3",
+}: {
+  p: CardProduct;
+  locale: Locale;
+  priority?: boolean;
+  heading?: "h2" | "h3";
+}) {
   const t = getDict(locale);
-  const price = p.priceMode === "indicative" && p.priceMinor != null
-    ? `${t.prod.from} ${formatMinor(p.priceMinor, p.currency, INTL_LOCALE[locale])}`
-    : t.prod.quote_only;
+  const highlights = ["grade", "thickness_mm", "diameter_mm", "od_mm", "standard", "finish"]
+    .flatMap((key) => p.specs?.filter((spec) => spec.key === key) ?? [])
+    .slice(0, 2);
   return (
-    <Link href={`/${locale}/product/${p.slug}`} className="group cursor-pointer rounded-xl border border-border bg-surface p-3 transition-colors hover:border-brand focus-visible:border-brand">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-bg">
-        {p.imageUrl && (
-          <Image src={p.imageUrl} alt={p.name} fill sizes="(max-width:768px) 50vw, 25vw"
-            className="object-cover transition-transform duration-300 motion-reduce:transition-none group-hover:scale-[1.03]" />
+    <Link href={`/${locale}/product/${p.slug}`} prefetch={false} className="store-panel store-card group">
+      <div className="store-card-media">
+        {p.imageUrl ? (
+          <ProductImage
+            src={p.imageUrl}
+            alt=""
+            fill
+            sizes="(max-width: 368px) 100vw, (max-width: 1023px) 50vw, (max-width: 1360px) 28vw, 312px"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
+          />
+        ) : (
+          <ImageIcon size={30} aria-hidden="true" />
         )}
-        {p.demo && <span className="absolute top-2 start-2 rounded bg-warning/90 px-2 py-0.5 text-[10px] font-bold text-white">{t.prod.demo}</span>}
       </div>
-      <div className="pt-3">
-        <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-snug text-text">{p.name}</h3>
-        <p className="tnum mt-1 text-[11px] uppercase tracking-wide text-muted">{p.sku}</p>
-        <p className="mt-2 text-[13px] font-bold text-brand">{price}</p>
+      <div>
+        <p className="store-card-sku tnum">
+          <bdi dir="ltr">{p.sku}</bdi>
+        </p>
+        <Heading className="store-card-title">
+          <bdi>{p.name}</bdi>
+        </Heading>
+      </div>
+      <div className="card-specs">
+        {highlights.map((spec) => (
+          <span key={spec.key}>
+            <span>{spec.label}</span> <bdi dir="ltr">{spec.value}</bdi>
+          </span>
+        ))}
+      </div>
+      <div className="store-card-price">
+        <span>{t.prod.quote_only}</span>
+        <span className="card-action">
+          {buyer[locale].action}
+          <ArrowRight size={16} className="rtl:rotate-180" aria-hidden="true" />
+        </span>
       </div>
     </Link>
   );

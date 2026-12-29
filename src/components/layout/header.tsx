@@ -1,76 +1,101 @@
+import { customCopy } from "@/i18n/custom";
+import { brandName } from "@/lib/brand";
 import Link from "next/link";
-import { ShoppingCart, User } from "lucide-react";
+import { ArrowUpRight, ClipboardList, User } from "lucide-react";
 import { Logo } from "./logo";
-import { ThemeToggle } from "./theme-toggle";
 import { LocaleSwitcher } from "./locale-switcher";
 import { MobileNav } from "./mobile-nav";
+import { NavLinks } from "./nav-links";
+import { HeaderSearch } from "./header-search";
 import { readCart } from "@/lib/cart";
 import { getSettings } from "@/lib/settings";
 import { getSession } from "@/lib/guard";
 import { getDict, type Locale } from "@/i18n";
-import { db } from "@/db";
-import { categories } from "@/db/schema";
-import { asc, eq } from "drizzle-orm";
+import { getCategories } from "@/lib/catalog";
+import { localizedName } from "@/i18n/content";
 
 export async function Header({ locale }: { locale: Locale }) {
   const t = getDict(locale);
   const [settings, cart, session, cats] = await Promise.all([
-    getSettings(), readCart(), getSession(),
-    db.select().from(categories).where(eq(categories.isActive, true)).orderBy(asc(categories.sort)).catch(() => []),
+    getSettings(),
+    readCart(),
+    getSession(),
+    getCategories().catch(() => []),
   ]);
-  const cartCount = cart.reduce((a, i) => a + i.qty, 0);
+  const cartCount = cart.length;
+  const cartCountLabel = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 3,
+    useGrouping: false,
+  }).format(cartCount);
   const prefix = `/${locale}`;
   const navItems = [
     { href: prefix, label: t.nav.home },
     { href: `${prefix}/catalog`, label: t.nav.catalog },
+    { href: `${prefix}/custom-order`, label: customCopy[locale].link },
     { href: `${prefix}/about`, label: t.nav.about },
     { href: `${prefix}/contact`, label: t.nav.contact },
   ];
+  const categoryItems = cats.map((category) => ({
+    href: `${prefix}/catalog?category=${category.slug}`,
+    label: localizedName(locale, category),
+  }));
+  const company = brandName(locale, settings["company.name"]);
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur relative">
-      <div className="hidden md:flex items-center justify-between border-b border-border px-6 h-9 text-[11px] text-muted max-w-7xl mx-auto">
-        <div className="flex items-center gap-4">
-          {settings["contact.email"] ? <span>{settings["contact.email"]}</span> : null}
-          {settings["contact.phone"] ? <span>{settings["contact.phone"]}</span> : null}
-        </div>
-        <div className="flex items-center gap-3">
-          <LocaleSwitcher />
-          <ThemeToggle label={t.site.theme_toggle} />
-        </div>
-      </div>
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
-        <MobileNav items={navItems} label={t.site.menu} closeLabel={settings["company.name"] ?? ""} />
-        <Link href={prefix} className="cursor-pointer shrink-0" aria-label={settings["company.name"] ?? "Home"}>
-          <Logo name={settings["company.name"] ?? "Industrial B2B Steel"} />
+    <header className="site-header">
+      <div className="store-container site-header-main">
+        <MobileNav
+          items={navItems}
+          categories={categoryItems}
+          categoriesLabel={t.storefront.categories}
+          label={t.site.menu}
+          closeLabel={t.site.close}
+        >
+          <LocaleSwitcher label={t.storefront.language} />
+        </MobileNav>
+        <Link
+          href={prefix}
+          prefetch={false}
+          className="site-header-brand min-w-0 justify-self-start rounded-sm"
+        >
+          <Logo name={company} />
         </Link>
-        <form action={`${prefix}/catalog`} method="get" className="hidden sm:flex flex-1 max-w-2xl mx-auto" role="search">
-          <label htmlFor="q" className="sr-only">{t.nav.search_placeholder}</label>
-          <input id="q" name="q" type="search" placeholder={t.nav.search_placeholder} className="h-11 w-full rounded-s-md border border-border bg-bg px-4 text-sm outline-none focus:border-brand" />
-          <button type="submit" className="h-11 cursor-pointer rounded-e-md bg-brand px-4 font-semibold text-brand-fg hover:bg-brand-hover">{t.cat.search}</button>
-        </form>
-        <div className="ms-auto flex items-center gap-1.5">
-          <Link href={`${prefix}/cart`} className="relative cursor-pointer rounded-md border border-border p-2.5 text-text hover:border-brand" aria-label={t.nav.cart}>
-            <ShoppingCart size={18} strokeWidth={1.8} aria-hidden="true" />
-            {cartCount > 0 && <span className="tnum absolute -top-1.5 -end-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-brand-fg">{cartCount}</span>}
-          </Link>
-          <Link href={session ? `${prefix}/account` : `${prefix}/login`} className="cursor-pointer rounded-md border border-border p-2.5 text-text hover:border-brand" aria-label={session ? t.nav.account : t.nav.signin}>
-            <User size={18} strokeWidth={1.8} aria-hidden="true" />
+        <nav aria-label={t.site.menu} className="hidden justify-self-center lg:block">
+          <NavLinks items={navItems} />
+        </nav>
+        <div className="site-header-actions">
+          <div className="site-header-locales hidden lg:block">
+            <LocaleSwitcher label={t.storefront.language} />
+          </div>
+          <HeaderSearch
+            action={`${prefix}/catalog`}
+            label={t.cat.search}
+            placeholder={t.storefront.search}
+            closeLabel={t.site.close}
+            categories={categoryItems}
+            categoriesLabel={t.storefront.categories}
+          />
+          {session && (
+            <Link
+              href={`${prefix}/account`}
+              prefetch={false}
+              className="site-header-icon"
+              aria-label={t.nav.account}
+            >
+              <User size={18} aria-hidden="true" />
+            </Link>
+          )}
+          <Link href={`${prefix}/cart`} prefetch={false} className="site-header-cart">
+            <ClipboardList size={17} className="lg:hidden" aria-hidden="true" />
+            <span className="sr-only lg:not-sr-only">{t.cart.title}</span>
+            {cartCount > 0 && (
+              <span className="store-chip tnum" dir="ltr">
+                {cartCountLabel}
+              </span>
+            )}
+            <ArrowUpRight size={16} className="hidden rtl:-scale-x-100 lg:block" aria-hidden="true" />
           </Link>
         </div>
       </div>
-      <div className="mx-auto max-w-7xl px-4 pb-3 sm:hidden">
-        <form action={`${prefix}/catalog`} method="get" role="search">
-          <input name="q" type="search" placeholder={t.nav.search_placeholder} aria-label={t.cat.search} className="h-11 w-full rounded-md border border-border bg-bg px-4 text-sm outline-none focus:border-brand" />
-        </form>
-      </div>
-      <nav aria-label={t.nav.catalog} className="hidden md:block border-t border-border">
-        <ul className="mx-auto flex max-w-7xl gap-6 px-6 h-11 items-center text-[13px] font-medium">
-          {navItems.slice(1).map((i) => <li key={i.href}><Link href={i.href} className="cursor-pointer text-muted hover:text-brand">{i.label}</Link></li>)}
-          {cats.map((c) => (
-            <li key={c.id}><Link href={`${prefix}/catalog?category=${c.slug}`} className="cursor-pointer text-muted hover:text-brand">{locale === "fa" ? c.nameFa : locale === "zh-CN" ? c.nameZh : c.nameEn}</Link></li>
-          ))}
-        </ul>
-      </nav>
     </header>
   );
 }

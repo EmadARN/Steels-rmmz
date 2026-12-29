@@ -18,7 +18,16 @@ export async function markContactHandledAction(formData: FormData) {
   back(locale, "/contacts", "ok=handled");
 }
 
-const categorySchema = z.object({ slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,80}$/), nameEn: z.string().trim().min(2).max(120), nameFa: z.string().trim().min(2).max(120), nameZh: z.string().trim().min(2).max(120) });
+const categorySchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]{2,80}$/),
+  nameEn: z.string().trim().min(2).max(120),
+  nameFa: z.string().trim().min(2).max(120),
+  nameZh: z.string().trim().min(2).max(120),
+});
 export async function createCategoryAction(formData: FormData) {
   const locale = localeOf(formData);
   const gate = await requirePermission("products.manage");
@@ -26,7 +35,9 @@ export async function createCategoryAction(formData: FormData) {
   const d = categorySchema.safeParse(Object.fromEntries(formData));
   if (!d.success) back(locale, "/categories", "err=invalid");
   try {
-    await db.insert(categories).values({ slug: d.data!.slug, nameEn: d.data!.nameEn, nameFa: d.data!.nameFa, nameZh: d.data!.nameZh });
+    await db
+      .insert(categories)
+      .values({ slug: d.data!.slug, nameEn: d.data!.nameEn, nameFa: d.data!.nameFa, nameZh: d.data!.nameZh });
   } catch (err) {
     console.error("[category] insert failed", err);
     back(locale, "/categories", "err=exists");
@@ -43,6 +54,12 @@ export async function toggleCategoryAction(formData: FormData) {
   const active = String(formData.get("active")) === "1";
   if (!Number.isInteger(id) || id <= 0) back(locale, "/categories", "err=invalid");
   await db.update(categories).set({ isActive: active }).where(eq(categories.id, id));
-  await audit(active ? "category.enable" : "category.disable", "category", id, null, gate.ok ? gate.session.user.id : null);
+  await audit(
+    active ? "category.enable" : "category.disable",
+    "category",
+    id,
+    null,
+    gate.ok ? gate.session.user.id : null,
+  );
   back(locale, "/categories", "ok=saved");
 }

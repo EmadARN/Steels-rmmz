@@ -29,7 +29,9 @@ async function main() {
   const [superRole] = await db.select().from(roles).where(eq(roles.key, "super_admin")).limit(1);
   if (!superRole) throw new Error("super_admin role missing — run npm run db:seed first");
   await db.insert(userRoles).values({ userId, roleId: superRole.id }).onConflictDoNothing();
-  await db.insert(auditEvents).values({ actorId: userId, action: "admin.bootstrap", entity: "user", entityId: userId });
+  await db
+    .insert(auditEvents)
+    .values({ actorId: userId, action: "admin.bootstrap", entity: "user", entityId: userId });
   console.log("super_admin role ensured for", email);
   process.exit(0);
 }

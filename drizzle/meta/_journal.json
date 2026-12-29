@@ -15,6 +15,27 @@
       "when": 1795438120703,
       "tag": "0001_contact-requests",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796467263609,
+      "tag": "0002_rfq-submission-key",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796535304613,
+      "tag": "0003_steel-product-families",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798540585738,
+      "tag": "0004_quote_only_catalog",
+      "breakpoints": true
     }
   ]
 }

@@ -1,55 +1,156 @@
-import { Mail, Phone, MapPin } from "lucide-react";
+import { customCopy } from "@/i18n/custom";
+import { office } from "@/lib/brand";
+import { experience } from "@/i18n/experience";
+import Link from "next/link";
+import { ContactMotion } from "./contact-motion";
+import { ArrowRight, ArrowUpRight, Check, ListChecks, Mail, MapPin, Phone } from "lucide-react";
 import { buildCmsMetadata } from "@/components/shared/cms-page";
-import { getCmsPage } from "@/lib/cms";
-import { submitContactAction } from "@/lib/actions/contact";
-import { getDict } from "@/i18n";
+import { Breadcrumbs } from "@/components/shared/breadcrumbs";
+import { ContactForm } from "@/components/shared/contact-form";
+import { getCmsPage, publicCmsBody } from "@/lib/cms";
+import { DEFAULT_LOCALE, getDict, isLocale } from "@/i18n";
+import { getEditorial } from "@/i18n/editorial";
 import { getSettings } from "@/lib/settings";
-import { isLocale, type Locale } from "@/i18n";
+import { publicContactEmail } from "@/lib/storefront-publication";
 
-export const generateMetadata = ({ params }: { params: Promise<{ locale: string }> }) =>
-  params.then((p) => buildCmsMetadata("contact", p.locale));
-
-export default async function ContactPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+export async function generateMetadata({ params }: PageProps<"/[locale]/contact">) {
   const { locale: raw } = await params;
-  const sp = await searchParams;
-  const locale = (isLocale(raw) ? raw : "en") as Locale;
+  const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
+  return { ...(await buildCmsMetadata("contact", locale)), description: getEditorial(locale).contactIntro };
+}
+
+export default async function ContactPage({ params }: PageProps<"/[locale]/contact">) {
+  const { locale: raw } = await params;
+  const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const [s, page] = await Promise.all([getSettings(), getCmsPage("contact")]);
-  const title = page ? (locale === "fa" ? page.titleFa : locale === "zh-CN" ? page.titleZh : page.titleEn) : "Contact";
-  const body = page ? (locale === "fa" ? page.bodyFa : locale === "zh-CN" ? page.bodyZh : page.bodyEn) : "";
   const t = getDict(locale);
-  const field = "h-10 w-full rounded-md border border-border bg-bg px-3 text-sm outline-none focus:border-brand";
-  const heading = locale === "fa" ? "راه‌های ارتباطی" : locale === "zh-CN" ? "联系方式" : "Contact channels";
+  const content = getEditorial(locale);
+  const published = page?.isPublished ? page : null;
+  const label = published
+    ? { en: published.titleEn, fa: published.titleFa, "zh-CN": published.titleZh }[locale]
+    : t.nav.contact;
+  const body = published ? publicCmsBody(published, locale) : undefined;
+  const email = publicContactEmail(s["contact.email"]) || office.email;
   const channels = [
-    { icon: Mail, value: s["contact.email"], href: s["contact.email"] ? `mailto:${s["contact.email"]}` : undefined },
-    { icon: Phone, value: s["contact.phone"], href: s["contact.phone"] ? `tel:${s["contact.phone"]}` : undefined },
-    { icon: MapPin, value: s["contact.address"], href: undefined },
-  ];
+    {
+      icon: Mail,
+      label: content.contactLabels[0],
+      value: email,
+      href: email ? `mailto:${email}` : undefined,
+    },
+    {
+      icon: Phone,
+      label: content.contactLabels[1],
+      value: s["contact.phone"] || office.phone,
+      href: `tel:${s["contact.phone"] || office.tel}`,
+    },
+    {
+      icon: MapPin,
+      label: content.contactLabels[2],
+      value: s["contact.address"] || experience[locale].addressValue,
+      href: undefined,
+    },
+  ].filter((channel) => channel.value);
+
   return (
-    <div className="mx-auto max-w-3xl px-6 py-14">
-      <h1 className="text-3xl font-extrabold text-text">{title}</h1>
-      {body && <p className="mt-4 text-muted">{body}</p>}
-      <h2 className="mt-8 text-sm font-bold uppercase tracking-widest text-muted">{heading}</h2>
-      <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-        {channels.map(({ icon: Icon, value, href }, i) => value ? (
-          <li key={i} className="flex items-center gap-4 p-4 text-sm">
-            <Icon size={18} className="shrink-0 text-brand" aria-hidden="true" />
-            {href ? <a href={href} className="cursor-pointer font-semibold text-text hover:text-brand" dir="ltr">{value}</a> : <span className="text-text">{value}</span>}
-          </li>
-        ) : null)}
-      </ul>
-      <section aria-labelledby="cf" className="mt-10 rounded-xl border border-border bg-surface p-5">
-        <h2 id="cf" className="font-bold text-text">{t.contact_form_title}</h2>
-        {sp.ok && <p role="status" className="mt-3 text-xs font-bold text-success">{t.contact_sent}</p>}
-        {sp.err && <p role="alert" className="mt-3 text-xs font-bold text-error">{t.contact_err}</p>}
-        <form action={submitContactAction} className="mt-4 grid gap-3 sm:grid-cols-2">
-          <input type="hidden" name="locale" value={locale} />
-          <input name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-          <input name="name" required minLength={2} maxLength={100} placeholder={t.cart.name} aria-label={t.cart.name} className={field} />
-          <input name="email" type="email" required maxLength={200} placeholder={t.cart.email} aria-label={t.cart.email} dir="ltr" className={field} />
-          <textarea name="message" required minLength={10} maxLength={2000} rows={4} placeholder={t.contact_msg} aria-label={t.contact_msg} className={`${field} h-auto py-3 sm:col-span-2`} />
-          <div className="sm:col-span-2"><button type="submit" className="h-11 cursor-pointer rounded-md bg-brand px-6 font-bold text-brand-fg hover:bg-brand-hover">{t.send_msg}</button></div>
-        </form>
+    <>
+      <section className="editorial-contact-hero" aria-labelledby="contact-title">
+        <div className="store-container contact-stage">
+          <div className="editorial-contact-intro">
+            <Breadcrumbs
+              label={t.storefront.breadcrumb}
+              items={[{ label: t.nav.home, href: `/${locale}` }, { label }]}
+            />
+            <h1 id="contact-title" className="editorial-contact-title">
+              {content.contactHeading}
+            </h1>
+            <p>{body || content.contactIntro}</p>
+            <a href="#contact-form" className="editorial-contact-jump">
+              {t.contact_form_title}
+              <ArrowRight size={17} className="rtl:rotate-180" aria-hidden="true" />
+            </a>
+          </div>
+          <ContactMotion />
+        </div>
       </section>
-    </div>
+      <div className="store-container editorial-contact-body">
+        <section
+          id="contact-form"
+          tabIndex={-1}
+          aria-labelledby="contact-form-heading"
+          className="editorial-contact-form"
+        >
+          <h2 id="contact-form-heading" className="editorial-section-title">
+            {t.contact_form_title}
+          </h2>
+          <p className="mt-3 max-w-lg leading-relaxed text-muted">{content.contactFormIntro}</p>
+          <ContactForm
+            locale={locale}
+            placeholder={content.messagePlaceholder}
+            t={{
+              contact_sent: t.contact_sent,
+              contact_err: t.contact_err,
+              contact_msg: t.contact_msg,
+              send_msg: t.send_msg,
+              failure: t.storefront.actionFailed,
+              cart: { name: t.cart.name, email: t.cart.email, submitting: t.cart.submitting },
+            }}
+          />
+        </section>
+        <aside className="editorial-contact-aside">
+          <section className="editorial-contact-brief" aria-labelledby="contact-brief-title">
+            <ListChecks size={25} aria-hidden="true" />
+            <h2 id="contact-brief-title" className="store-subheading">
+              {content.contactBrief}
+            </h2>
+            <p>{content.contactBriefIntro}</p>
+            <ul>
+              {content.contactBriefItems.map((item) => (
+                <li key={item}>
+                  <Check size={17} aria-hidden="true" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </section>
+          {channels.length > 0 && (
+            <section className="editorial-contact-channels" aria-labelledby="contact-channels">
+              <h2 id="contact-channels" className="store-subheading">
+                {content.contactMethods}
+              </h2>
+              <dl>
+                {channels.map(({ icon: Icon, label, value, href }) => (
+                  <div key={label}>
+                    <dt>
+                      <Icon size={17} aria-hidden="true" />
+                      {label}
+                    </dt>
+                    <dd>
+                      {href ? (
+                        <a href={href} className="store-link">
+                          <bdi dir="ltr">{value}</bdi>
+                        </a>
+                      ) : (
+                        <bdi>{value}</bdi>
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          <div className="editorial-contact-links">
+            <Link href={`/${locale}/catalog`} prefetch={false} className="editorial-link">
+              {content.openProducts}
+              <ArrowUpRight size={17} className="rtl:-scale-x-100" aria-hidden="true" />
+            </Link>
+            <Link href={`/${locale}/custom-order`} prefetch={false} className="editorial-link">
+              {customCopy[locale].title}
+              <ArrowUpRight size={17} className="rtl:-scale-x-100" aria-hidden="true" />
+            </Link>
+          </div>
+        </aside>
+      </div>
+    </>
   );
 }
